@@ -9,6 +9,7 @@
 #include "random.h"
 
 #define APP_PREFIX "/com/github/rkj/canzan/"
+#define KOJ_EX_NUMBER_OF_ROWS 15
 
 static double digits = 1;
 static double currentRowsSet = 2;
@@ -23,7 +24,7 @@ static mt_state randomState;
 
 static GtkLabel *pMainNumberDisplay;
 
-static int groupASixthGradeGrid[10][15] = {
+static const int groupASixthGradeGrid[10][KOJ_EX_NUMBER_OF_ROWS] = {
 	{528,160,427,951,719,452,106,843,385,690,724,381,203,579,634}
 	, {967,239,650,108,243,758,491,536,702,871,460,629,984,315,870}
 	, {482,251,147,598,120,-643,-839,304,987,439,-671,-305,-526,760,215}
@@ -85,7 +86,7 @@ static gboolean handleSettingNumberLabel(gpointer user_data)
 
 	int rowsToPlay;
 	if(isGroupGradeSelected) {
-		rowsToPlay = 15;
+		rowsToPlay = KOJ_EX_NUMBER_OF_ROWS;
 	} else {
 		rowsToPlay = currentRowsSet;
 	}
@@ -135,7 +136,7 @@ static void handlePlayButton(GtkButton *button, gpointer user_data)
 {
 	int rowsToPlay;
 	if(isGroupGradeSelected) {
-		rowsToPlay = 15;	
+		rowsToPlay = KOJ_EX_NUMBER_OF_ROWS;	
 	} else {
 		rowsToPlay = currentRowsSet;
 	}
@@ -227,7 +228,7 @@ static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, g
 		free(pHeaderNumber);
 		free(pHeaderNumberStylized);
 
-		for(int i = 0; i < 15; i++) {
+		for(int i = 0; i < KOJ_EX_NUMBER_OF_ROWS; i++) {
 
 			char* pStringNumber = "";
 			int length = snprintf(NULL, 0, "%d", groupASixthGradeGrid[j][i]);
