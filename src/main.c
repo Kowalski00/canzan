@@ -441,7 +441,7 @@ int main(int argc, char **argv)
 	GtkApplication *pApp;
 	int status;
 
-	pApp = gtk_application_new("org.rkj.anzan", G_APPLICATION_FLAGS_NONE);
+	pApp = gtk_application_new("org.rkj.anzan", G_APPLICATION_DEFAULT_FLAGS);
 	g_signal_connect(pApp, "startup", G_CALLBACK(startup), NULL);
 	g_signal_connect(pApp, "activate", G_CALLBACK(activate), NULL);
 
