@@ -34,11 +34,16 @@
 							</object>
 						</child>
 						<child>
-							<object class="GtkEntry">
+							<object class="GtkEntry" id="answerEntry">
 								<attributes>
 									<attribute name="weight" value="PANGO_WEIGHT_BOLD"/>
 									<attribute name="background" value="red" start="5" end="10"/>
 								</attributes>
+							</object>
+						</child>
+						<child>
+							<object class="GtkButton" id="submitButton">
+								<property name="label">Submit</property>
 							</object>
 						</child>
 						<child>

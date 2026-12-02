@@ -11,7 +11,7 @@
 #define APP_PREFIX "/com/github/rkj/canzan/"
 
 static double digits = 1;
-static double rows = 2;
+static double currentRowsSet = 2;
 static int *pCurrentNumbers;
 static int *pPastNumbers;
 static int counter = 0;
@@ -38,8 +38,10 @@ static int groupASixthGradeGrid[10][15] = {
 
 typedef struct {
 	GtkButton *pPlayButton;
+	GtkButton *pSubmitButton;
 	GtkButton *pRepeatButton;
-} ButtonsPointers;
+	GtkEntry * pAnswerEntry;
+} ObjectsPointers;
 
 static int getPow(double digits)
 {
@@ -73,7 +75,7 @@ static void copyArray(int *source, int *target, int size)
 
 static gboolean handleSettingNumberLabel(gpointer user_data)
 {
-	ButtonsPointers *pPointers = (ButtonsPointers *)user_data;
+	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
 
 	if(shouldCleanBetweenNumbers) {
 		shouldCleanBetweenNumbers = 0;
@@ -85,18 +87,19 @@ static gboolean handleSettingNumberLabel(gpointer user_data)
 	if(isGroupGradeSelected) {
 		rowsToPlay = 15;
 	} else {
-		rowsToPlay = rows;
+		rowsToPlay = currentRowsSet;
 	}
 
 	if(counter == rowsToPlay) {
-		pPastNumbers = (int *) malloc(rows * sizeof(int));
-		copyArray(pCurrentNumbers, pPastNumbers, rows);
+		pPastNumbers = (int *) malloc(currentRowsSet * sizeof(int));
+		copyArray(pCurrentNumbers, pPastNumbers, currentRowsSet);
 		free(pCurrentNumbers);
 		pCurrentNumbers = NULL;
 		counter = 0;
 		shouldCleanBetweenNumbers = 0;
 		gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pPlayButton), TRUE);
 		gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pRepeatButton), TRUE);
+		gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pSubmitButton), TRUE);
 		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "?");
 		return FALSE;
 	}
@@ -116,11 +119,13 @@ static gboolean handleSettingNumberLabel(gpointer user_data)
 
 static void handleRepeatButton(GtkButton *button, gpointer user_data)
 {
-	ButtonsPointers *pPointers = (ButtonsPointers *)user_data;
+	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
 	pCurrentNumbers = pPastNumbers;
 	counter = 0;
 	gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "");
 	gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pRepeatButton), FALSE);
+	gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pSubmitButton), FALSE);
+	gtk_editable_set_text(GTK_EDITABLE(pPointers->pAnswerEntry), "");
 	//guint id = g_timeout_add(1000, handleSettingNumberLabel, user_data);
 	g_timeout_add(1000, handleSettingNumberLabel, user_data);
 }
@@ -131,7 +136,7 @@ static void handlePlayButton(GtkButton *button, gpointer user_data)
 	if(isGroupGradeSelected) {
 		rowsToPlay = 15;	
 	} else {
-		rowsToPlay = rows;
+		rowsToPlay = currentRowsSet;
 	}
 	pCurrentNumbers = (int *) malloc(rowsToPlay * sizeof(int));
 	for(int i = 0; i < rowsToPlay; i++) {
@@ -144,12 +149,35 @@ static void handlePlayButton(GtkButton *button, gpointer user_data)
 	
 	gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "");
 
-	ButtonsPointers *pPointers = (ButtonsPointers *)user_data;
+	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
 
 	counter = 0;
 	gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pPlayButton), FALSE);
+	gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pSubmitButton), FALSE);
+	gtk_editable_set_text(GTK_EDITABLE(pPointers->pAnswerEntry), "");
 	//guint id = g_timeout_add(1000, handleSettingNumberLabel, user_data);
 	g_timeout_add(1000, handleSettingNumberLabel, user_data);
+}
+
+static void handleSubmitButton(GtkButton *button, gpointer user_data)
+{
+
+	int result = 0;
+	for(int i = 0; i < currentRowsSet; i++) {
+		result += pPastNumbers[i];
+	}
+
+	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
+	const char *pAnswer = gtk_editable_get_text(GTK_EDITABLE(pPointers->pAnswerEntry));
+
+	char *end;
+	long answer = strtol(pAnswer, &end, 10);
+
+	if(result == answer) {
+		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "✔");
+	} else {
+		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "X");
+	}
 }
 
 static void handleDigitsSpinButton(GtkSpinButton *button, gpointer user_data)
@@ -159,7 +187,7 @@ static void handleDigitsSpinButton(GtkSpinButton *button, gpointer user_data)
 
 static void handleRowsSpinButton(GtkSpinButton *button, gpointer user_data)
 {
-	rows = gtk_spin_button_get_value_as_int(button);
+	currentRowsSet = gtk_spin_button_get_value_as_int(button);
 }
 
 static void handleSelectRowFromGroupGradeButton(GtkButton *pButton, gpointer user_data)
@@ -249,7 +277,7 @@ static void openSettingsActivated(GSimpleAction *action, GVariant *parameter, gp
 	g_signal_connect(pRowsSpinButton, "value-changed", G_CALLBACK(handleRowsSpinButton), NULL);
 
 	gtk_spin_button_set_value(pDigitsSpinButton, digits);
-	gtk_spin_button_set_value(pRowsSpinButton, rows);
+	gtk_spin_button_set_value(pRowsSpinButton, currentRowsSet);
 }
 
 static void quitActivated(GSimpleAction *action, GVariant *parameter, gpointer user_data)
@@ -270,9 +298,13 @@ static void connectMainWindowSignals(GtkBuilder *build)
 {
 	GtkButton *pPlayButton;
 	GtkButton *pRepeatButton;
+	GtkButton *pSubmitButton;
+	GtkEntry *pAnswerEntry;
 
 	pPlayButton = GTK_BUTTON(gtk_builder_get_object(build, "playButton"));
 	pRepeatButton = GTK_BUTTON(gtk_builder_get_object(build, "repeatButton"));
+	pSubmitButton = GTK_BUTTON(gtk_builder_get_object(build, "submitButton"));
+	pAnswerEntry = GTK_ENTRY(gtk_builder_get_object(build, "answerEntry"));
 	pMainNumberDisplay = GTK_LABEL(gtk_builder_get_object(build, "mainDisplayNumbers"));
 
 	if(pPlayButton == NULL) {
@@ -283,22 +315,34 @@ static void connectMainWindowSignals(GtkBuilder *build)
 		g_printerr("[*] ERROR: Could not find repeat button object inside canzan.ui");
 	}
 
+	if(pSubmitButton == NULL) {
+		g_printerr("[*] ERROR: Could not find submit button object inside canzan.ui");
+	}
+
+	if(pAnswerEntry == NULL) {
+		g_printerr("[*] ERROR: Could not find entry object inside canzan.ui");
+	}
+
 	if(pMainNumberDisplay == NULL) {
 		g_printerr("[*] ERROR: Could not find main number display object inside canzan.ui");
 	}
 
 	gtk_widget_add_css_class(GTK_WIDGET(pMainNumberDisplay), "mainLabel");
 
-	ButtonsPointers *pPointers = g_new(ButtonsPointers, 1);
+	ObjectsPointers *pPointers = g_new(ObjectsPointers, 1);
 	pPointers->pPlayButton = pPlayButton;
 	pPointers->pRepeatButton = pRepeatButton;
+	pPointers->pSubmitButton = pSubmitButton;
+	pPointers->pAnswerEntry = pAnswerEntry;
 
 	g_signal_connect(pPlayButton, "clicked", G_CALLBACK(handlePlayButton), pPointers);
 	g_signal_connect(pRepeatButton, "clicked", G_CALLBACK(handleRepeatButton), pPointers);
+	g_signal_connect(pSubmitButton, "clicked", G_CALLBACK(handleSubmitButton), pPointers);
 
 	gtk_widget_set_sensitive(GTK_WIDGET(pRepeatButton), FALSE);
+	gtk_widget_set_sensitive(GTK_WIDGET(pSubmitButton), FALSE);
 
-	pCurrentNumbers = (int *) malloc(rows * sizeof(int));
+	pCurrentNumbers = (int *) malloc(currentRowsSet * sizeof(int));
 }
 
 static void createActions(GtkWidget *mainWindow)
