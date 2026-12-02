@@ -101,6 +101,7 @@ static gboolean handleSettingNumberLabel(gpointer user_data)
 		gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pRepeatButton), TRUE);
 		gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pSubmitButton), TRUE);
 		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "?");
+		gtk_widget_grab_focus(GTK_WIDGET(pPointers->pAnswerEntry));
 		return FALSE;
 	}
 
@@ -172,6 +173,11 @@ static void handleSubmitButton(GtkButton *button, gpointer user_data)
 
 	char *end;
 	long answer = strtol(pAnswer, &end, 10);
+
+	if(end == pAnswer || *end != '\0') {
+		g_printerr("[*] ERROR: Invalid integer on Entry");
+		return;
+	}
 
 	if(result == answer) {
 		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "✔");
@@ -335,9 +341,12 @@ static void connectMainWindowSignals(GtkBuilder *build)
 	pPointers->pSubmitButton = pSubmitButton;
 	pPointers->pAnswerEntry = pAnswerEntry;
 
+	gtk_widget_set_can_focus(GTK_WIDGET(pAnswerEntry), TRUE);
+
 	g_signal_connect(pPlayButton, "clicked", G_CALLBACK(handlePlayButton), pPointers);
 	g_signal_connect(pRepeatButton, "clicked", G_CALLBACK(handleRepeatButton), pPointers);
 	g_signal_connect(pSubmitButton, "clicked", G_CALLBACK(handleSubmitButton), pPointers);
+	g_signal_connect(pAnswerEntry, "activate", G_CALLBACK(handleSubmitButton), pPointers);
 
 	gtk_widget_set_sensitive(GTK_WIDGET(pRepeatButton), FALSE);
 	gtk_widget_set_sensitive(GTK_WIDGET(pSubmitButton), FALSE);
