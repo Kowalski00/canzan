@@ -44,6 +44,14 @@ typedef struct {
 	GtkEntry * pAnswerEntry;
 } ObjectsPointers;
 
+typedef struct {
+	int *pNumbers;
+	int length;
+} HistoryEntry;
+
+static HistoryEntry *pHistory;
+static int sizeOfHistory = 0;
+
 static int getPow(double digits)
 {
 	int result = 1;
@@ -67,11 +75,29 @@ static int getRandomNumber()
 	return min + (x % (max - min));
 }
 
-static void copyArray(int *source, int *target, int size)
+static void copyArray(int *pSource, int *pTarget, int size)
 {
 	for(int i = 0; i < size; i++) {
-		target[i] = source[i];
+		pTarget[i] = pSource[i];
 	}	
+}
+
+static void storeHistory(int *pCurrentNumbers, int currentRowsSet)
+{
+	if(pHistory == NULL) {
+		pHistory = malloc(sizeof(HistoryEntry));
+	}
+	int *pNumbers = (int *) malloc(currentRowsSet * sizeof(int));
+	copyArray(pCurrentNumbers, pNumbers, currentRowsSet);
+	sizeOfHistory++;
+	HistoryEntry *pTmp = realloc(pHistory, sizeOfHistory * sizeof(HistoryEntry));
+	if(pTmp == NULL) {
+		g_printerr("[*] ERROR: Realloc failed");
+	} else {
+		pHistory = pTmp;
+	}
+	pHistory[sizeOfHistory - 1].pNumbers = pNumbers;
+	pHistory[sizeOfHistory - 1].length = currentRowsSet;
 }
 
 static gboolean handleSettingNumberLabel(gpointer user_data)
@@ -148,6 +174,8 @@ static void handlePlayButton(GtkButton *button, gpointer user_data)
 			pCurrentNumbers[i] = getRandomNumber();
 		}
 	}
+
+	storeHistory(pCurrentNumbers, rowsToPlay);
 	
 	gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "");
 
@@ -202,6 +230,7 @@ static void handleSelectRowFromGroupGradeButton(GtkButton *pButton, gpointer use
 	int row = GPOINTER_TO_INT(user_data);
 	isGroupGradeSelected = 1;
 	selectedGroupGradeRow = row;
+	// HAVE TO FIND A WAY TO BLOCK REPEAT BUTTON WHEN A GROUP IS SELECTED
 }
 
 static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, gpointer user_data)
@@ -260,6 +289,17 @@ static void openHistoryActivated(GSimpleAction *action, GVariant *parameter, gpo
 	GtkBuilder *pBuild = gtk_builder_new_from_resource(APP_PREFIX"data/history.ui");
 	GtkWidget *pHistoryWindow = GTK_WIDGET(gtk_builder_get_object(pBuild, "historyWindow"));
 
+	GtkLabel *pLabelHistory = GTK_LABEL(gtk_builder_get_object(pBuild, "labelHistory"));
+
+	g_print("History: \n");
+	for(int i = 0; i < sizeOfHistory; i++) {
+		for(int j = 0; j < pHistory[i].length; j++) {
+
+			g_print(" %d", pHistory[i].pNumbers[j]);
+		}
+		g_print("\n");
+	}
+
 	GtkApplication *pApp = gtk_window_get_application(GTK_WINDOW(user_data));
 
 	gtk_window_set_application(GTK_WINDOW(pHistoryWindow), GTK_APPLICATION(pApp));
@@ -291,6 +331,7 @@ static void quitActivated(GSimpleAction *action, GVariant *parameter, gpointer u
 {
 	free(pPastNumbers);
 	free(pCurrentNumbers);
+	//SHOULD ALSO FREE HISTORY AND EVERY ENTRY OF HISTORY
 	GApplication *pApp = G_APPLICATION(user_data);
 	g_application_quit(pApp);
 }
