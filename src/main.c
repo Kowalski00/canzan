@@ -289,16 +289,35 @@ static void openHistoryActivated(GSimpleAction *action, GVariant *parameter, gpo
 	GtkBuilder *pBuild = gtk_builder_new_from_resource(APP_PREFIX"data/history.ui");
 	GtkWidget *pHistoryWindow = GTK_WIDGET(gtk_builder_get_object(pBuild, "historyWindow"));
 
-	GtkLabel *pLabelHistory = GTK_LABEL(gtk_builder_get_object(pBuild, "labelHistory"));
+	GtkListBox *pListBox = GTK_LIST_BOX(gtk_builder_get_object(pBuild, "historyListBox"));
+	gtk_widget_add_css_class(GTK_WIDGET(pListBox), "listbox");
 
-	g_print("History: \n");
+	char* pStringNumber;
 	for(int i = 0; i < sizeOfHistory; i++) {
+
+		int totalLengthCurrentSet = 0;
+		int writtenChars = 0;
 		for(int j = 0; j < pHistory[i].length; j++) {
 
-			g_print(" %d", pHistory[i].pNumbers[j]);
+			int lengthCurrentNumber = snprintf(NULL, 0, "%d", pHistory[i].pNumbers[j]);
+			totalLengthCurrentSet += lengthCurrentNumber + 1;
+			if(j==0) {
+				pStringNumber = malloc(lengthCurrentNumber + 1);
+				writtenChars = snprintf(pStringNumber, totalLengthCurrentSet + 1, "%d", pHistory[i].pNumbers[j]);
+			} else {
+				pStringNumber = realloc(pStringNumber, totalLengthCurrentSet + 1);
+				writtenChars += snprintf(pStringNumber + writtenChars, totalLengthCurrentSet + 1, " %d", pHistory[i].pNumbers[j]);
+			}
 		}
-		g_print("\n");
+		totalLengthCurrentSet = 0;
+
+		GtkBox *pBox = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0));
+		GtkLabel *pLabel = GTK_LABEL(gtk_label_new(pStringNumber));
+		gtk_box_append(pBox, GTK_WIDGET(pLabel));
+		gtk_list_box_append(pListBox, GTK_WIDGET(pBox));
 	}
+	
+	free(pStringNumber);
 
 	GtkApplication *pApp = gtk_window_get_application(GTK_WINDOW(user_data));
 
