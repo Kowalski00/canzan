@@ -350,7 +350,10 @@ static void quitActivated(GSimpleAction *action, GVariant *parameter, gpointer u
 {
 	free(pPastNumbers);
 	free(pCurrentNumbers);
-	//SHOULD ALSO FREE HISTORY AND EVERY ENTRY OF HISTORY
+	for(int i = 0; i < sizeOfHistory; i++) {
+		free(pHistory[i].pNumbers);
+	}
+	free(pHistory);
 	GApplication *pApp = G_APPLICATION(user_data);
 	g_application_quit(pApp);
 }
