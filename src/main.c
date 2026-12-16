@@ -42,7 +42,14 @@ typedef struct {
 	GtkButton *pSubmitButton;
 	GtkButton *pRepeatButton;
 	GtkEntry * pAnswerEntry;
-} ObjectsPointers;
+	GtkWindow * pMainWindow;
+	GtkApplication * pApp;
+} AppContextData;
+
+typedef struct {
+	int index;
+	GtkButton *pRepeatButton;
+} GroupGradeData;
 
 typedef struct {
 	int *pNumbers;
@@ -102,7 +109,7 @@ static void storeHistory(int *pCurrentNumbers, int currentRowsSet)
 
 static gboolean handleSettingNumberLabel(gpointer user_data)
 {
-	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
+	AppContextData *pPointers = (AppContextData *)user_data;
 
 	if(shouldCleanBetweenNumbers) {
 		shouldCleanBetweenNumbers = 0;
@@ -147,7 +154,7 @@ static gboolean handleSettingNumberLabel(gpointer user_data)
 
 static void handleRepeatButton(GtkButton *button, gpointer user_data)
 {
-	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
+	AppContextData *pPointers = (AppContextData *)user_data;
 	pCurrentNumbers = pPastNumbers;
 	counter = 0;
 	gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "");
@@ -179,7 +186,7 @@ static void handlePlayButton(GtkButton *button, gpointer user_data)
 	
 	gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "");
 
-	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
+	AppContextData *pPointers = (AppContextData *)user_data;
 
 	counter = 0;
 	gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pPlayButton), FALSE);
@@ -197,7 +204,7 @@ static void handleSubmitButton(GtkButton *button, gpointer user_data)
 		result += pPastNumbers[i];
 	}
 
-	ObjectsPointers *pPointers = (ObjectsPointers *)user_data;
+	AppContextData *pPointers = (AppContextData *)user_data;
 	const char *pAnswer = gtk_editable_get_text(GTK_EDITABLE(pPointers->pAnswerEntry));
 
 	char *end;
@@ -227,9 +234,9 @@ static void handleRowsSpinButton(GtkSpinButton *button, gpointer user_data)
 
 static void handleSelectRowFromGroupGradeButton(GtkButton *pButton, gpointer user_data)
 {
-	int row = GPOINTER_TO_INT(user_data);
+	GroupGradeData *pGroupGradeData = (GroupGradeData *)user_data;
 	isGroupGradeSelected = 1;
-	selectedGroupGradeRow = row;
+	selectedGroupGradeRow = pGroupGradeData->index;
 	// HAVE TO FIND A WAY TO BLOCK REPEAT BUTTON WHEN A GROUP IS SELECTED
 }
 
@@ -238,7 +245,7 @@ static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, g
 	GtkBuilder *pBuild = gtk_builder_new_from_resource(APP_PREFIX"data/exercises.ui");
 	GtkWidget *pExercisesWindow = GTK_WIDGET(gtk_builder_get_object(pBuild, "exercisesWindow"));
 
-	GtkApplication *pApp = gtk_window_get_application(GTK_WINDOW(user_data));
+	AppContextData *pPointers = (AppContextData *)user_data;
 
 	GtkGrid *pGrid = GTK_GRID(gtk_builder_get_object(pBuild, "exerciseGrid"));
 
@@ -271,15 +278,21 @@ static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, g
 		}
 	}
 
+
 	for(int i = 0; i < 10; i++) {
 		GtkButton *pButton = GTK_BUTTON(gtk_button_new_with_label("Select"));
 		gtk_grid_attach(pGrid, GTK_WIDGET(pButton), i, 17, 1, 1);
-		g_signal_connect(pButton, "clicked", G_CALLBACK(handleSelectRowFromGroupGradeButton), GINT_TO_POINTER(i));
+
+		GroupGradeData *pGroupData = g_new(GroupGradeData, 1);
+		pGroupData->pRepeatButton = pPointers->pRepeatButton;
+		pGroupData->index = i;
+
+		g_signal_connect(pButton, "clicked", G_CALLBACK(handleSelectRowFromGroupGradeButton), pGroupData);
 	}
 	
 	gtk_grid_set_column_spacing(pGrid, 30);
 
-	gtk_window_set_application(GTK_WINDOW(pExercisesWindow), GTK_APPLICATION(pApp));
+	gtk_window_set_application(GTK_WINDOW(pExercisesWindow), GTK_APPLICATION(pPointers->pApp));
 
 	gtk_window_present(GTK_WINDOW(pExercisesWindow));
 }
@@ -319,9 +332,9 @@ static void openHistoryActivated(GSimpleAction *action, GVariant *parameter, gpo
 	
 	free(pStringNumber);
 
-	GtkApplication *pApp = gtk_window_get_application(GTK_WINDOW(user_data));
+	AppContextData *pPointers = (AppContextData *)user_data;
 
-	gtk_window_set_application(GTK_WINDOW(pHistoryWindow), GTK_APPLICATION(pApp));
+	gtk_window_set_application(GTK_WINDOW(pHistoryWindow), GTK_APPLICATION(pPointers->pApp));
 
 	gtk_window_present(GTK_WINDOW(pHistoryWindow));
 }
@@ -333,9 +346,9 @@ static void openSettingsActivated(GSimpleAction *action, GVariant *parameter, gp
 	GtkSpinButton *pRowsSpinButton = GTK_SPIN_BUTTON(gtk_builder_get_object(pBuild, "rowsSpinButton"));
 	GtkWidget *pSettingsWindow = GTK_WIDGET(gtk_builder_get_object(pBuild, "settingsWindow"));
 
-	GtkApplication *pApp = gtk_window_get_application(GTK_WINDOW(user_data));
+	AppContextData *pPointers = (AppContextData *)user_data;
 
-	gtk_window_set_application(GTK_WINDOW(pSettingsWindow), GTK_APPLICATION(pApp));
+	gtk_window_set_application(GTK_WINDOW(pSettingsWindow), pPointers->pApp);
 
 	gtk_window_present(GTK_WINDOW(pSettingsWindow));
 
@@ -364,7 +377,7 @@ static gboolean closeWindow(GtkWindow *window, gpointer user_data)
 	return TRUE;
 }
 
-static void connectMainWindowSignals(GtkBuilder *build)
+static AppContextData* connectMainWindowSignals(GtkBuilder *build)
 {
 	GtkButton *pPlayButton;
 	GtkButton *pRepeatButton;
@@ -399,7 +412,7 @@ static void connectMainWindowSignals(GtkBuilder *build)
 
 	gtk_widget_add_css_class(GTK_WIDGET(pMainNumberDisplay), "mainLabel");
 
-	ObjectsPointers *pPointers = g_new(ObjectsPointers, 1);
+	AppContextData *pPointers = g_new(AppContextData, 1);
 	pPointers->pPlayButton = pPlayButton;
 	pPointers->pRepeatButton = pRepeatButton;
 	pPointers->pSubmitButton = pSubmitButton;
@@ -416,9 +429,11 @@ static void connectMainWindowSignals(GtkBuilder *build)
 	gtk_widget_set_sensitive(GTK_WIDGET(pSubmitButton), FALSE);
 
 	pCurrentNumbers = (int *) malloc(currentRowsSet * sizeof(int));
+
+	return pPointers;
 }
 
-static void createActions(GtkWidget *mainWindow)
+static void createActions(AppContextData *pPointers)
 {
 	const GActionEntry window_entries[] = {
 		{ "openHistory", openHistoryActivated, NULL, NULL, NULL, {0,0,0}}	
@@ -426,7 +441,7 @@ static void createActions(GtkWidget *mainWindow)
 		, { "openExercises", openExercisesActivated, NULL, NULL, NULL, {0,0,0}}
 	};
 
-	g_action_map_add_action_entries(G_ACTION_MAP(mainWindow), window_entries, G_N_ELEMENTS(window_entries), mainWindow);
+	g_action_map_add_action_entries(G_ACTION_MAP(pPointers->pMainWindow), window_entries, G_N_ELEMENTS(window_entries), pPointers);
 }
 
 static void createAppActions(GtkApplication *app)
@@ -480,9 +495,12 @@ static void activate(GtkApplication *app, gpointer user_data)
 		g_printerr("[*] ERROR: Could not find menu object inside menu.ui");
 	}
 
-	connectMainWindowSignals(pBuild);
+	AppContextData* pPointers = connectMainWindowSignals(pBuild);
+
+	pPointers->pApp = app;
+	pPointers->pMainWindow = GTK_WINDOW(pMainWindow);
 	
-	createActions(pMainWindow);
+	createActions(pPointers);
 
 	provideCss();
 
