@@ -11,6 +11,18 @@
 					<object class="GtkPopoverMenuBar" id="menuBar"></object>
 				</child>
 				<child>
+					<object class="GtkBox" id="warningBar">
+						<property name="hexpand">1</property>
+						<property name="halign">GTK_ALIGN_CENTER</property>
+						<property name="valign">GTK_ALIGN_CENTER</property>
+						<child>
+							<object class="GtkLabel" id="warningLabel">
+								<property name="label">TESTINGS</property>
+							</object>
+						</child>
+					</object>
+				</child>
+				<child>
 					<object class="GtkBox" id="numbersWindow">
 						<property name="hexpand">1</property>
 						<property name="vexpand">1</property>
@@ -37,7 +49,6 @@
 							<object class="GtkEntry" id="answerEntry">
 								<attributes>
 									<attribute name="weight" value="PANGO_WEIGHT_BOLD"/>
-									<attribute name="background" value="red" start="5" end="10"/>
 								</attributes>
 							</object>
 						</child>

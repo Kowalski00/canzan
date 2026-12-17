@@ -6,6 +6,10 @@
     border-radius: 12px;
 }
 
+.warningBar {
+	min-height: 30px;
+}
+
 .listbox:hover {
 	background: none;
 	background-color: transparent;

@@ -23,6 +23,7 @@ static int selectedGroupGradeRow = 0;
 static mt_state randomState;
 
 static GtkLabel *pMainNumberDisplay;
+static GtkLabel *pWarningLabel;
 
 static const int groupASixthGradeGrid[10][KOJ_EX_NUMBER_OF_ROWS] = {
 	{528,160,427,951,719,452,106,843,385,690,724,381,203,579,634}
@@ -49,6 +50,8 @@ typedef struct {
 typedef struct {
 	int index;
 	GtkButton *pRepeatButton;
+	GtkButton *pSubmitButton;
+	GtkEntry * pAnswerEntry;
 } GroupGradeData;
 
 typedef struct {
@@ -217,6 +220,7 @@ static void handleSubmitButton(GtkButton *button, gpointer user_data)
 
 	if(result == answer) {
 		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "✔");
+		gtk_widget_set_sensitive(GTK_WIDGET(pPointers->pSubmitButton), FALSE);
 	} else {
 		gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "X");
 	}
@@ -238,6 +242,9 @@ static void handleSelectRowFromGroupGradeButton(GtkButton *pButton, gpointer use
 	isGroupGradeSelected = 1;
 	selectedGroupGradeRow = pGroupGradeData->index;
 	gtk_widget_set_sensitive(GTK_WIDGET(pGroupGradeData->pRepeatButton), FALSE);
+	gtk_widget_set_sensitive(GTK_WIDGET(pGroupGradeData->pSubmitButton), FALSE);
+	gtk_editable_set_text(GTK_EDITABLE(pGroupGradeData->pAnswerEntry), "");
+	gtk_label_set_label(GTK_LABEL(pMainNumberDisplay), "");
 }
 
 static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, gpointer user_data)
@@ -285,6 +292,8 @@ static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, g
 
 		GroupGradeData *pGroupData = g_new(GroupGradeData, 1);
 		pGroupData->pRepeatButton = pPointers->pRepeatButton;
+		pGroupData->pSubmitButton = pPointers->pSubmitButton;
+		pGroupData->pAnswerEntry = pPointers->pAnswerEntry;
 		pGroupData->index = i;
 
 		g_signal_connect(pButton, "clicked", G_CALLBACK(handleSelectRowFromGroupGradeButton), pGroupData);
@@ -383,12 +392,15 @@ static AppContextData* connectMainWindowSignals(GtkBuilder *build)
 	GtkButton *pRepeatButton;
 	GtkButton *pSubmitButton;
 	GtkEntry *pAnswerEntry;
+	GtkBox *pWarningBar;
 
 	pPlayButton = GTK_BUTTON(gtk_builder_get_object(build, "playButton"));
 	pRepeatButton = GTK_BUTTON(gtk_builder_get_object(build, "repeatButton"));
 	pSubmitButton = GTK_BUTTON(gtk_builder_get_object(build, "submitButton"));
 	pAnswerEntry = GTK_ENTRY(gtk_builder_get_object(build, "answerEntry"));
 	pMainNumberDisplay = GTK_LABEL(gtk_builder_get_object(build, "mainDisplayNumbers"));
+	pWarningBar = GTK_BOX(gtk_builder_get_object(build, "warningBar"));
+	pWarningLabel = GTK_LABEL(gtk_builder_get_object(build, "warningLabel"));
 
 	if(pPlayButton == NULL) {
 		g_printerr("[*] ERROR: Could not find play button object inside canzan.ui");
@@ -411,6 +423,7 @@ static AppContextData* connectMainWindowSignals(GtkBuilder *build)
 	}
 
 	gtk_widget_add_css_class(GTK_WIDGET(pMainNumberDisplay), "mainLabel");
+	gtk_widget_add_css_class(GTK_WIDGET(pWarningBar), "warningBar");
 
 	AppContextData *pPointers = g_new(AppContextData, 1);
 	pPointers->pPlayButton = pPlayButton;
