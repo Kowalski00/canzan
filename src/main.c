@@ -237,7 +237,7 @@ static void handleSelectRowFromGroupGradeButton(GtkButton *pButton, gpointer use
 	GroupGradeData *pGroupGradeData = (GroupGradeData *)user_data;
 	isGroupGradeSelected = 1;
 	selectedGroupGradeRow = pGroupGradeData->index;
-	// HAVE TO FIND A WAY TO BLOCK REPEAT BUTTON WHEN A GROUP IS SELECTED
+	gtk_widget_set_sensitive(GTK_WIDGET(pGroupGradeData->pRepeatButton), FALSE);
 }
 
 static void openExercisesActivated(GSimpleAction *action, GVariant *parameter, gpointer user_data)
